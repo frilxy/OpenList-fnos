@@ -39,7 +39,23 @@ jobs:
       - name: Fast-forward the upstream mirror
         run: |
           git fetch --no-tags https://github.com/OpenListTeam/OpenList.git refs/heads/main
-          git push --no-follow-tags origin FETCH_HEAD:refs/heads/upstream-main
+          if git merge-base --is-ancestor FETCH_HEAD origin/upstream-main 2>/dev/null; then
+            echo "The mirror already contains upstream main." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git rev-parse --verify origin/upstream-main >/dev/null ||
+            { echo "::error::upstream-main is missing; recreate it with a token that may push workflow files."; exit 1; }
+          git switch --force-create upstream-main FETCH_HEAD
+          # The built-in token rejects ref updates that change workflow files, so the
+          # mirror keeps the workflow copies it already carries and syncs source only.
+          git checkout origin/upstream-main -- .github/workflows
+          if git diff --cached --quiet; then
+            echo "Upstream workflow files are unchanged." >> "$GITHUB_STEP_SUMMARY"
+          else
+            git commit --quiet --message "chore: keep pinned upstream workflow files"
+            echo "Upstream workflow files were pinned; source changes are mirrored." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          git push --no-follow-tags origin HEAD:refs/heads/upstream-main
 
   package:
     name: Build fnOS packages for the latest stable release
