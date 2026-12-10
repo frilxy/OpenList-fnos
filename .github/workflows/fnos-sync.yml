@@ -52,7 +52,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "Upstream workflow files are unchanged." >> "$GITHUB_STEP_SUMMARY"
           else
-            git commit --quiet --message "chore: keep pinned upstream workflow files"
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --quiet --message "chore: keep pinned upstream workflow files"
             echo "Upstream workflow files were pinned; source changes are mirrored." >> "$GITHUB_STEP_SUMMARY"
           fi
           git push --no-follow-tags origin HEAD:refs/heads/upstream-main
