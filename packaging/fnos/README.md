@@ -13,7 +13,7 @@
 
 ## 每日同步
 
-[GitHub Actions](https://github.com/frilxy/OpenList-fnos/actions/workflows/fnos-sync.yml) 每天北京时间 03:23 检查上游。源码快进同步至 [`upstream-main`](https://github.com/frilxy/OpenList-fnos/tree/upstream-main)，飞牛封装由本仓库的 `main` 分支维护。检测到新正式版时，工作流会校验上游发布资产的 SHA-256，生成两种架构的 FPK，并把它们连同校验清单上传到该次运行的 Artifacts。预发布版跳过。Artifact 保留 90 天，到期后下一轮检查会重建当前版。也可以在工作流页面选择 **Run workflow** 立即同步并重新打包。
+[GitHub Actions](https://github.com/frilxy/OpenList-fnos/actions/workflows/fnos-sync.yml) 每天北京时间 03:23 检查上游。源码镜像同步至 [`upstream-main`](https://github.com/frilxy/OpenList-fnos/tree/upstream-main)，每次同步都会基于上游 `main` 重建镜像分支，飞牛封装由本仓库的 `main` 分支维护。检测到新正式版时，工作流会校验上游发布资产的 SHA-256，生成两种架构的 FPK，并把它们连同校验清单上传到该次运行的 Artifacts。预发布版跳过。Artifact 保留 90 天，到期后下一轮检查会重建当前版。也可以在工作流页面选择 **Run workflow** 立即同步并重新打包。
 
 每日同步只向 `upstream-main` 写入提交。`main` 的合并检查只允许飞牛工作流，重新加入上游工作流或 Renovate 配置会使检查失败。
 

@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - name: Fast-forward the upstream mirror
+      - name: Mirror upstream main into upstream-main
         run: |
           git fetch --no-tags https://github.com/OpenListTeam/OpenList.git refs/heads/main
           if git merge-base --is-ancestor FETCH_HEAD origin/upstream-main 2>/dev/null; then
@@ -57,7 +57,12 @@ jobs:
               commit --quiet --message "chore: keep pinned upstream workflow files"
             echo "Upstream workflow files were pinned; source changes are mirrored." >> "$GITHUB_STEP_SUMMARY"
           fi
-          git push --no-follow-tags origin HEAD:refs/heads/upstream-main
+          # The mirror is derived from upstream main and carries a fresh pinned-workflow
+          # commit each run, so its tip is not a descendant of the previous mirror tip.
+          # Force-with-lease still refuses the push if another run or a manual push moved
+          # the branch since checkout; the pinned workflow copies match the previous tip,
+          # so the pushed diff contains no workflow-file changes.
+          git push --no-follow-tags --force-with-lease origin HEAD:refs/heads/upstream-main
 
   package:
     name: Build fnOS packages for the latest stable release
