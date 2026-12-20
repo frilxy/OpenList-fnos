@@ -24,6 +24,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bash packaging/fnos/check-automation.sh
+      - run: bash packaging/fnos/test-mirror.sh
 
   mirror:
     name: Sync upstream main
@@ -37,32 +38,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Mirror upstream main into upstream-main
-        run: |
-          git fetch --no-tags https://github.com/OpenListTeam/OpenList.git refs/heads/main
-          if git merge-base --is-ancestor FETCH_HEAD origin/upstream-main 2>/dev/null; then
-            echo "The mirror already contains upstream main." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git rev-parse --verify origin/upstream-main >/dev/null ||
-            { echo "::error::upstream-main is missing; recreate it with a token that may push workflow files."; exit 1; }
-          git switch --force-create upstream-main FETCH_HEAD
-          # The built-in token rejects ref updates that change workflow files, so the
-          # mirror keeps the workflow copies it already carries and syncs source only.
-          git checkout origin/upstream-main -- .github/workflows
-          if git diff --cached --quiet; then
-            echo "Upstream workflow files are unchanged." >> "$GITHUB_STEP_SUMMARY"
-          else
-            git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit --quiet --message "chore: keep pinned upstream workflow files"
-            echo "Upstream workflow files were pinned; source changes are mirrored." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          # The mirror is derived from upstream main and carries a fresh pinned-workflow
-          # commit each run, so its tip is not a descendant of the previous mirror tip.
-          # Force-with-lease still refuses the push if another run or a manual push moved
-          # the branch since checkout; the pinned workflow copies match the previous tip,
-          # so the pushed diff contains no workflow-file changes.
-          git push --no-follow-tags --force-with-lease origin HEAD:refs/heads/upstream-main
+        run: bash packaging/fnos/mirror.sh
 
   package:
     name: Build fnOS packages for the latest stable release
